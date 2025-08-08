@@ -147,7 +147,7 @@
     openMapBtn.style.display = "none";
 
     try {
-      const response = await fetch('http://localhost:5000/api/query', {
+      const response = await fetch('https://kamun3.github.io/ai-/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ question })
