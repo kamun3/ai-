@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>دليل السياحة في الرياض</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo&display=swap');
+
+  body, html {
+    margin: 0; padding: 0; height: 100%;
+    font-family: 'Cairo', sans-serif;
+    color: white;
+    background-size: cover;
+    background-position: center;
+    transition: background-image 0.7s ease-in-out;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 3rem 1rem;
+    box-sizing: border-box;
+  }
+
+  h1 {
+    font-size: 2.8rem;
+    margin-bottom: 1rem;
+    text-shadow: 0 0 15px #000000cc;
+  }
+
+  form {
+    display: flex;
+    gap: 0.5rem;
+    margin-bottom: 1.5rem;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  input[type="text"] {
+    flex: 1;
+    padding: 0.6rem 1rem;
+    border-radius: 30px;
+    border: none;
+    font-size: 1.1rem;
+    outline: none;
+    box-shadow: 0 0 5px #000000aa;
+  }
+
+  button {
+    background-color: #1e90ff;
+    border: none;
+    padding: 0 1.8rem;
+    border-radius: 30px;
+    color: white;
+    font-weight: bold;
+    font-size: 1.1rem;
+    cursor: pointer;
+    box-shadow: 0 0 10px #1e90ffaa;
+    transition: background-color 0.3s ease;
+  }
+  button:hover:not(:disabled) {
+    background-color: #1565c0;
+  }
+  button:disabled {
+    background-color: #555;
+    cursor: default;
+  }
+
+  #answer-box {
+    max-width: 600px;
+    background-color: rgba(0,0,0,0.55);
+    padding: 1rem 1.5rem;
+    border-radius: 20px;
+    min-height: 140px;
+    white-space: pre-wrap;
+    font-size: 1.2rem;
+    box-shadow: 0 0 15px #000000cc;
+    user-select: text;
+  }
+
+  #open-map-btn {
+    margin-top: 1rem;
+    padding: 0.6rem 2rem;
+    border-radius: 30px;
+    border: none;
+    background-color: #28a745;
+    font-size: 1.1rem;
+    cursor: pointer;
+    color: white;
+    box-shadow: 0 0 12px #28a745cc;
+    transition: background-color 0.3s ease;
+  }
+  #open-map-btn:hover {
+    background-color: #1e7e34;
+  }
+
+  @media (max-width: 520px) {
+    h1 { font-size: 2rem; }
+    #answer-box { font-size: 1rem; }
+    form { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<h1>دليل السياحة في الرياض</h1>
+
+<form id="ask-form">
+  <input type="text" id="question" autocomplete="off" placeholder="اسأل عن مطعم أو مكان سياحي بالرياض..." required />
+  <button type="submit" id="submit-btn">ابحث</button>
+</form>
+
+<div id="answer-box">الرد سيظهر هنا...</div>
+<button id="open-map-btn" style="display:none;">عرض الموقع على خرائط جوجل</button>
+
+<script>
+  // تغيير الخلفية حسب الوقت
+  function setBackground() {
+    const hour = new Date().getHours();
+    let bgUrl = '';
+    if (hour >= 6 && hour < 18) {
+      bgUrl = 'https://i.imgur.com/7VPx7lI.jpg'; // صباح 3D الرياض
+    } else if (hour >= 18 && hour < 20) {
+      bgUrl = 'https://i.imgur.com/3yRu1Se.jpg'; // مساء
+    } else {
+      bgUrl = 'https://i.imgur.com/oRsyFcl.jpg'; // ليل
+    }
+    document.body.style.backgroundImage = `url(${bgUrl})`;
+  }
+
+  setBackground();
+  setInterval(setBackground, 60000); // تحديث كل دقيقة
+
+  const form = document.getElementById('ask-form');
+  const questionInput = document.getElementById('question');
+  const answerBox = document.getElementById('answer-box');
+  const openMapBtn = document.getElementById('open-map-btn');
+  const submitBtn = document.getElementById('submit-btn');
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const question = questionInput.value.trim();
+    if (!question) return;
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = "جاري البحث...";
+    answerBox.textContent = "";
+    openMapBtn.style.display = "none";
+
+    try {
+      const response = await fetch('http://localhost:5000/api/query', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question })
+      });
+
+      if (!response.ok) {
+        answerBox.textContent = "حدث خطأ في الاتصال بالخادم.";
+        return;
+      }
+      const data = await response.json();
+
+      if (data.answer) {
+        answerBox.textContent = data.answer;
+
+        // البحث عن رابط خرائط جوجل في الرد
+        const mapUrlMatch = data.answer.match(/https?:\/\/www\.google\.com\/maps[^\s]*/);
+        if (mapUrlMatch) {
+          openMapBtn.style.display = "inline-block";
+          openMapBtn.onclick = () => window.open(mapUrlMatch[0], "_blank");
+        } else {
+          openMapBtn.style.display = "none";
+        }
+      } else {
+        answerBox.textContent = "لم يتم استلام رد صالح.";
+      }
+    } catch (err) {
+      answerBox.textContent = "حدث خطأ في الاتصال بالخادم.";
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "ابحث";
+    }
+  });
+</script>
+
+</body>
+</html>
